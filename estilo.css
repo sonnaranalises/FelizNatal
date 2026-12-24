@@ -994,3 +994,4 @@ body.lightsMoment #treeBox {
 }
 .pauseCard .pauseText.noIcon { max-width: 640px; }
 .pauseCard.revancheCard { max-width: 640px; }
+.pauseRest { text-wrap: balance; }

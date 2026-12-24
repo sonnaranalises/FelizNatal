@@ -112,9 +112,11 @@ function blizzardForever() {
   blizzardMode = true;
   let added = 0;
   const iv = setInterval(() => {
-    for (let i = 0; i < 14; i++) flakes.push(spawnFlake(false, true));
-    added += 14;
-    if (added >= 182) clearInterval(iv);
+    // Nevasca final: +258 flocos (72 iniciais + 258 = 330, cerca de 30% a mais que os 254 anteriores)
+    const n = Math.min(18, 258 - added);
+    for (let i = 0; i < n; i++) flakes.push(spawnFlake(false, true));
+    added += n;
+    if (added >= 258) clearInterval(iv);
   }, 240);
 }
 
@@ -291,8 +293,8 @@ const steps = [
     title: 'Jantinha Fora', text: 'Uma jantinha fora. Você escolhe o lugar e o dia, e eu te levo.', kind: 'small' },
   { type: 'all', q: 'O que mais me surpreende em você?',
     options: ['Sua inteligência', 'Seu cheiro', 'O quanto você é cuidadosa comigo', 'Seu beijo', 'A cor dos seus olhos', 'Seu sorriso encantador 😍', 'Seu corpão 🔥🤤', 'O quanto é gostoso ficar conversando com você por horas', 'Não há alternativas suficientes para expressar minha admiração, isso ficaria enorme'],
-    allDoneText: 'Todas! Não existe alternativa errada para falar bem de você. ❤️',
-    allDoneHtml: '<span class="pauseLead">Todas!</span><span class="pauseRest">Não existe alternativa errada para falar bem de você. ❤️</span>',
+    allDoneText: 'Todas! Você é tudo isso e muito mais. ❤️',
+    allDoneHtml: '<span class="pauseLead">Todas!</span><span class="pauseRest">Você é tudo isso e muito mais. ❤️</span>',
     title: 'Noite de Jogos', text: 'Uma noite de jogos. Você escolhe o jogo, eu cuido do vinho, e a gente joga até alguém perder a pose.', kind: 'mid' },
   { type: 'quiz', q: 'Quem ganhou a primeira partida de tabuleiro?',
     options: ['Vini, óbvio 😎', 'Vic, ela é muito estrategista 😤', 'Empate técnico 😌', 'Vic, mas foi sorte de principiante 🤣'], correct: 3,
@@ -767,14 +769,20 @@ function endLightsMoment(delay) {
   clearTimeout(lightsMomentTimer);
   lightsMomentTimer = setTimeout(() => document.body.classList.remove('lightsMoment'), delay);
 }
-function lightBulbs(n) {
+// Acende as luzes da etapa com o destaque e chama onDone so depois que a tela
+// voltou totalmente ao normal (destaque + transicao de clarear).
+const LIGHTS_HOLD = 1100;      // tempo com o destaque depois da ultima luz
+const LIGHTS_FADE_BACK = 750;  // transicao de 0,7 s para a tela clarear
+function lightBulbs(n, onDone) {
   let k = 0;
   const total = Math.min(n, bulbEls.length - lit);
-  if (total > 0) beginLightsMoment();
+  if (total <= 0) { if (onDone) onDone(); return; }
+  beginLightsMoment();
   const t = setInterval(() => {
     if (lit >= bulbEls.length || k >= n) {
       clearInterval(t);
-      if (total > 0) endLightsMoment(1100);
+      endLightsMoment(LIGHTS_HOLD);
+      if (onDone) setTimeout(onDone, LIGHTS_HOLD + LIGHTS_FADE_BACK);
       return;
     }
     turnOn(bulbEls[lit++], true);
@@ -947,7 +955,7 @@ function answer(idx, chosenEl) {
   if (s.afterCorrect === 'revanche') {
     setTimeout(showRevanche, 1100);
   } else if (s.afterCorrect === 'cotovelo') {
-    setTimeout(() => showPause(esc('Meu cotovelo nem melhorou ainda\u00a0😤'), '😤'), 1100);
+    setTimeout(() => showPause(esc('Meu cotovelo nem melhorou ainda\u00a0😤'), ''), 1100);
   } else if (s.afterCorrect === 'unica') {
     setTimeout(showUnica, 1000);
   } else {
@@ -998,6 +1006,15 @@ function ticketHTML(s, top) {
 function openReward() {
   const s = steps[current];
   if (s.kind === 'big') { startSuspense(); return; }
+  // Primeiro acendem as luzes desta etapa (com o destaque); o presente so abre
+  // depois que a tela voltou ao normal, para o vale ficar legivel.
+  const stage = current;
+  lightBulbs(Math.ceil((bulbEls.length - 4) / (steps.length - 1)), () => {
+    if (current === stage) revealReward(s);
+  });
+}
+
+function revealReward(s) {
   panel.innerHTML = '<div class="card"><div class="giftStage">' + giftSVG(s.kind, 'bigGift shake') + '<div class="burst">' + makeSparks(18) + '</div></div></div>';
   const g = panel.querySelector('.bigGift');
   const b = panel.querySelector('.burst');
@@ -1010,7 +1027,6 @@ function openReward() {
     panel.innerHTML = '<div class="card">' + ticketHTML(s, 'PRESENTE DE NATAL') + '<button id="nextBtn">Próximo presente</button></div>';
     giftEls[current].classList.remove('current');
     giftEls[current].classList.add('opened');
-    lightBulbs(Math.ceil((bulbEls.length - 4) / (steps.length - 1)));
     $('nextBtn').onclick = () => { current++; showStep(); };
   }, 1900);
 }
