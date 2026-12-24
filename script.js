@@ -63,7 +63,13 @@ function drawCrystal(ctx, x, y, r, rot, alpha) {
   ctx.restore();
 }
 
+let snowPaused = false;
+let snowLastT = 0;
 function snowFrame(t) {
+  if (document.hidden) { snowPaused = true; snowLastT = 0; return; }
+  snowPaused = false;
+  const dt = snowLastT ? Math.min(Math.max((t - snowLastT) / 16.67, 0.2), 2) : 1;
+  snowLastT = t;
   sCtx.clearRect(0, 0, snowW, snowH);
   const targetWind = blizzardMode ? 1.55 : 0.22;
   windStrength += (targetWind - windStrength) * 0.015;
@@ -71,9 +77,9 @@ function snowFrame(t) {
 
   for (let i = 0; i < flakes.length; i++) {
     const f = flakes[i];
-    f.y += f.vy;
-    f.x += f.vx + windStrength * (0.4 + f.layer * 0.45) + Math.sin(timeSec * f.sway + f.phase) * 0.45;
-    f.rot += f.vrot;
+    f.y += f.vy * dt;
+    f.x += (f.vx + windStrength * (0.4 + f.layer * 0.45) + Math.sin(timeSec * f.sway + f.phase) * 0.45) * dt;
+    f.rot += f.vrot * dt;
 
     if (f.y > snowH + 20) {
       f.y = -16;
@@ -98,6 +104,9 @@ function snowFrame(t) {
   requestAnimationFrame(snowFrame);
 }
 requestAnimationFrame(snowFrame);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && snowPaused) { snowPaused = false; snowLastT = 0; requestAnimationFrame(snowFrame); }
+});
 
 function blizzardForever() {
   blizzardMode = true;
@@ -105,7 +114,7 @@ function blizzardForever() {
   const iv = setInterval(() => {
     for (let i = 0; i < 14; i++) flakes.push(spawnFlake(false, true));
     added += 14;
-    if (added >= 165) clearInterval(iv);
+    if (added >= 182) clearInterval(iv);
   }, 240);
 }
 
@@ -268,8 +277,10 @@ function makeSparks(count) {
 // ---------- DADOS ----------
 // type: 'quiz' = uma resposta correta (erradas ficam bloqueadas e ela tenta de novo)
 //       'all'  = todas as alternativas estao corretas; so avanca quando clicar em todas
-//       'placeholder' = pergunta ainda nao definida; qualquer resposta avanca
 // afterCorrect: 'revanche' = mostra a carinha malvada antes de abrir o presente
+//               'cotovelo' = mostra o comentario do cotovelo antes de abrir o presente
+//               'unica'    = sequencia final "voce e unica" -> "Voce e FODA !!!" e so entao avanca
+// allDoneText: texto em destaque (com botao Continuar) quando todas as alternativas de 'all' foram clicadas
 // Tipos de vale: small = vale branco, mid = vale vinho/dourado, big = vale dourado.
 const steps = [
   { type: 'quiz', q: 'O que comemos no nosso primeiro encontro?',
@@ -279,7 +290,9 @@ const steps = [
     options: ['Kung Fu Panda', 'Ratatouille', 'Shrek', 'O Galinho Chicken Little'], correct: 2,
     title: 'Jantinha Fora', text: 'Uma jantinha fora. Você escolhe o lugar e o dia, e eu te levo.', kind: 'small' },
   { type: 'all', q: 'O que mais me surpreende em você?',
-    options: ['Sua inteligência', 'Seu cheiro', 'O quanto você é cuidadosa comigo', 'Seu beijo', 'A cor dos seus olhos', 'Seu sorriso encantador 😍', 'Seu corpão 🔥🤤', 'O quanto é gostoso ficar conversando com você por horas', 'Não há alternativas o suficiente para expressar minha admiração, isso ficaria enorme'],
+    options: ['Sua inteligência', 'Seu cheiro', 'O quanto você é cuidadosa comigo', 'Seu beijo', 'A cor dos seus olhos', 'Seu sorriso encantador 😍', 'Seu corpão 🔥🤤', 'O quanto é gostoso ficar conversando com você por horas', 'Não há alternativas suficientes para expressar minha admiração, isso ficaria enorme'],
+    allDoneText: 'Todas! Não existe alternativa errada para falar bem de você. ❤️',
+    allDoneHtml: '<span class="pauseLead">Todas!</span><span class="pauseRest">Não existe alternativa errada para falar bem de você. ❤️</span>',
     title: 'Noite de Jogos', text: 'Uma noite de jogos. Você escolhe o jogo, eu cuido do vinho, e a gente joga até alguém perder a pose.', kind: 'mid' },
   { type: 'quiz', q: 'Quem ganhou a primeira partida de tabuleiro?',
     options: ['Vini, óbvio 😎', 'Vic, ela é muito estrategista 😤', 'Empate técnico 😌', 'Vic, mas foi sorte de principiante 🤣'], correct: 3,
@@ -288,18 +301,22 @@ const steps = [
   { type: 'quiz', q: 'Qual filme assistimos quando fomos juntos ao cinema pela primeira vez?',
     options: ['Quarteto Fantástico', 'Deadpool & Wolverine', 'Vingadores: Ultimato', 'Vingadores: Doomsday'], correct: 3,
     title: 'Abraço de 3 Minutos', text: 'Um abraço de três minutos. Na hora que você quiser, sem pressa. Eu só aviso quando acabar o tempo, e só se você deixar.', kind: 'small' },
-  { type: 'quiz', q: 'O que não pode faltar quando vamos juntos ao cinema?',
-    options: ['Refri e água', 'Pipoca temperada e bala Fini', 'Fazer a crítica do filme após a sessão', 'Todas estão corretas'], correct: 3,
+  { type: 'all', q: 'O que não pode faltar quando vamos juntos ao cinema?',
+    options: ['Refri e água', 'Pipoca temperada e bala Fini', 'Fazer a crítica do filme após a sessão', 'Muitos beijinhos'],
+    allDoneText: 'Todas! Tudo isso é bom, mas o melhor do cinema é estar com você. ❤️',
+    allDoneHtml: '<span class="pauseLead">Todas!</span><span class="pauseRest">Tudo isso é bom, mas o melhor do cinema é estar com você. ❤️</span>',
     title: 'Cineminha', text: 'Um cineminha, com direito a pipoca e a escolha do filme. Depois, a gente faz a crítica juntos.', kind: 'mid' },
   { type: 'quiz', q: 'Qual foi a coisa mais engraçada que aconteceu com a gente?',
     options: ['Vini caindo da cama'], correct: 0,
+    afterCorrect: 'cotovelo',
     title: 'Café ao Pôr do Sol', text: 'Um café ao pôr do sol. Eu já sei o lugar perfeito, só falta você escolher o dia.', kind: 'small' },
-  // PLACEHOLDER 8: pergunta ainda nao definida pelo Vinicius. Qualquer resposta avanca.
-  { type: 'placeholder', q: 'Pergunta de teste 8: qual é o seu momento favorito do dia?', options: ['Manhã', 'Tarde', 'Noite'], replies: ['Bela escolha!', 'Boa!', 'Combina com você!'],
-    title: 'Silêncio a Dois', text: 'Um silêncio a dois. Dez minutos juntinhos, sem falar nada. Na hora que você precisar, e eu fico o tempo que for.', kind: 'small' },
-  // PLACEHOLDER 9: pergunta ainda nao definida pelo Vinicius. Qualquer resposta avanca.
-  { type: 'placeholder', q: 'Pergunta de teste 9: a última, qual é o melhor jeito de terminar o ano?', options: ['Com a família', 'Com um bom livro', 'Com você sabe quem'], replies: ['Que lindo!', 'Perfeito pra você!', 'Aww!'],
-    title: 'Vale um Livro', text: 'Vale um livro daquela coleção de capa dura que você está montando. Me manda o nome, que eu compro pra você.', kind: 'big' }
+  { type: 'quiz', q: 'Qual é o nome do cachorrinho sapeca que ficou uns dias aqui em casa?',
+    options: ['Pitty', 'Clarisse', 'Fred', 'Slash'], correct: 3,
+    title: 'Silêncio a Dois', text: 'Um silêncio a dois. Na hora que você precisar, ficamos juntinhos, em silêncio, sem falar nada, e eu fico o tempo que for.', kind: 'small' },
+  { type: 'quiz', q: 'Quem é a Médica Patologista mais esforçada, mais foda, mais dedicada, mais linda e maravilhosa, mais cheirosa e perfeita que existe??',
+    options: ['Princesa Victoria !!!'], correct: 0,
+    afterCorrect: 'unica',
+    title: 'Um Livro', text: 'Vale um livro daquela coleção de capa dura que você está montando. Me manda o nome e a edição, que eu compro pra você. ☺️', kind: 'big' }
 ];
 
 // ---------- ARVORE DE NATAL ILUSTRADA DO ZERO (viewBox 340 x 460) ----------
@@ -739,15 +756,33 @@ function turnOn(g, surge) {
     g.classList.add('surge');
   }
 }
+// Destaque ao acender: o resto da tela escurece suavemente, as luzes novas acendem
+// com mais calma e, depois de uma pequena pausa, a tela volta ao normal.
+let lightsMomentTimer = null;
+function beginLightsMoment() {
+  clearTimeout(lightsMomentTimer);
+  document.body.classList.add('lightsMoment');
+}
+function endLightsMoment(delay) {
+  clearTimeout(lightsMomentTimer);
+  lightsMomentTimer = setTimeout(() => document.body.classList.remove('lightsMoment'), delay);
+}
 function lightBulbs(n) {
   let k = 0;
+  const total = Math.min(n, bulbEls.length - lit);
+  if (total > 0) beginLightsMoment();
   const t = setInterval(() => {
-    if (lit >= bulbEls.length || k >= n) { clearInterval(t); return; }
-    turnOn(bulbEls[lit++], false);
+    if (lit >= bulbEls.length || k >= n) {
+      clearInterval(t);
+      if (total > 0) endLightsMoment(1100);
+      return;
+    }
+    turnOn(bulbEls[lit++], true);
     k++;
-  }, 145);
+  }, 300);
 }
 function lightAllCascade(onComplete) {
+  beginLightsMoment();
   const maxRow = 4;
   for (let r = 0; r <= maxRow; r++) {
     setTimeout(() => {
@@ -757,6 +792,7 @@ function lightAllCascade(onComplete) {
       if (r === maxRow) {
         lit = bulbEls.length;
         if (onComplete) setTimeout(onComplete, 260);
+        endLightsMoment(1500);
       }
     }, r * 220);
   }
@@ -786,12 +822,16 @@ function show(id) {
   $(id).classList.add('active');
 }
 function normalize(s) {
-  return s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
 }
+const WELCOME_DEFAULT = 'O certo era <b>Princesa Victoria</b>,<br>mas tudo bem, dessa vez eu deixo passar.';
+const WELCOME_PRINCESA = '<b>Princesa Victoria</b>, é você mesma! ✨';
 function tryEnter() {
   const n = normalize($('nameInput').value);
-  // Aceita apenas 'vic' ou 'victoria' (com C). 'vitoria' sem C nao passa.
-  if (n === 'vic' || n === 'victoria') {
+  // Aceita apenas 'vic', 'victoria' ou 'princesa victoria' (sempre com C). Sem C nao passa.
+  const princesa = n === 'princesa victoria';
+  if (n === 'vic' || n === 'victoria' || princesa) {
+    $('welcomeText').innerHTML = princesa ? WELCOME_PRINCESA : WELCOME_DEFAULT;
     show('welcome');
     if (hasMusicSource) $('soundBtn').style.display = 'block';
     setTimeout(() => show('letter'), 5200);
@@ -822,6 +862,9 @@ function esc(t) {
 }
 
 function showStep() {
+  // Se a proxima pergunta chegar enquanto as luzes ainda estao em destaque, encerra o destaque na hora
+  clearTimeout(lightsMomentTimer);
+  document.body.classList.remove('lightsMoment');
   giftEls.forEach((g, i) => g.classList.toggle('current', i === current));
   const s = steps[current];
   const many = s.options.length > 5;
@@ -871,14 +914,13 @@ function answer(idx, chosenEl) {
     const total = s.options.length;
     const done = document.querySelectorAll('#options .option.picked').length;
     $('allCounter').textContent = done + ' de ' + total + ' descobertas';
+    msg.className = 'msg ok';
     if (done < total) {
-      msg.className = 'msg ok';
       msg.textContent = ALL_MSGS[(done - 1) % ALL_MSGS.length];
     } else {
-      msg.className = 'msg ok';
-      msg.textContent = 'Todas! Não existe alternativa errada quando o assunto é você. ❤️';
+      msg.textContent = 'Todas! ❤️';
       lockAllOptions();
-      setTimeout(openReward, 1700);
+      setTimeout(() => showPause(s.allDoneHtml || esc(s.allDoneText), ''), 900);
     }
     return;
   }
@@ -904,9 +946,38 @@ function answer(idx, chosenEl) {
   msg.textContent = RIGHT_MSGS[current % RIGHT_MSGS.length];
   if (s.afterCorrect === 'revanche') {
     setTimeout(showRevanche, 1100);
+  } else if (s.afterCorrect === 'cotovelo') {
+    setTimeout(() => showPause(esc('Meu cotovelo nem melhorou ainda\u00a0😤'), '😤'), 1100);
+  } else if (s.afterCorrect === 'unica') {
+    setTimeout(showUnica, 1000);
   } else {
     setTimeout(openReward, 1100);
   }
+}
+
+// Etapa de pausa com botao Continuar (mesmo estilo da revanche)
+function showPause(text, icon) {
+  panel.innerHTML =
+    '<div class="card revancheCard pauseCard">' +
+      (icon ? '<div class="revancheFace pauseIcon" aria-hidden="true">' + icon + '</div>' : '') +
+      '<div class="revancheText pauseText' + (icon ? '' : ' noIcon') + '">' + text + '</div>' +
+      '<button id="pauseBtn">Continuar</button>' +
+    '</div>';
+  $('pauseBtn').onclick = () => { $('pauseBtn').disabled = true; openReward(); };
+}
+
+// Pergunta 9: sequencia automatica, sem botao
+function showUnica() {
+  panel.innerHTML =
+    '<div class="card revancheCard unicaCard">' +
+      '<div class="unicaText" id="unicaText">Não existe outra alternativa. Você é única, é especial, é a mais mais da parada toda!</div>' +
+      '<div class="unicaFoda" id="unicaFoda" aria-live="polite"></div>' +
+    '</div>';
+  setTimeout(() => {
+    const f = $('unicaFoda');
+    if (f) { f.textContent = 'Você é FODA, Vic !!!'; f.classList.add('show'); }
+  }, 3800);
+  setTimeout(openReward, 3800 + 3600);
 }
 
 function showRevanche() {
@@ -991,7 +1062,14 @@ const fwPalettes = [
   ['#e6ffed', '#8affb0', '#ffd24c']
 ];
 
+const MAX_ROCKETS = 4;
+const MAX_PARTICLES = 700;
+let fwPaused = false;
+
 function launchRocket() {
+  // Nada e criado enquanto a aba esta oculta (evita acumulo ao voltar do alt-tab)
+  if (document.hidden || fwPaused) return;
+  if (rockets.length >= MAX_ROCKETS) return;
   const leftSide = Math.random() < 0.5;
   const x = leftSide
     ? fwW * (0.08 + Math.random() * 0.28)
@@ -1010,7 +1088,8 @@ function launchRocket() {
 }
 
 function explodeRocket(r) {
-  const count = 78 + Math.floor(Math.random() * 28);
+  if (particles.length > MAX_PARTICLES) return;
+  const count = 70 + Math.floor(Math.random() * 24);
   for (let i = 0; i < count; i++) {
     const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.14;
     const sp = 1.6 + Math.random() * 5.2;
@@ -1048,8 +1127,22 @@ function explodeRocket(r) {
   }
 }
 
-function fwLoop() {
-  if (!fwRunning) return;
+let fwLastT = 0;
+let fwLoopActive = false;
+let fwFramePending = false;
+function requestFwFrame() {
+  if (fwFramePending) return;
+  fwFramePending = true;
+  requestAnimationFrame(fwLoop);
+}
+function fwLoop(t) {
+  fwFramePending = false;
+  if (!fwRunning) { fwLoopActive = false; return; }
+  if (document.hidden || fwPaused) { fwLoopActive = false; fwLastT = 0; return; }
+  fwLoopActive = true;
+  // Se o quadro atrasou (aba voltando, PC ocupado), a simulacao avanca no maximo ~2 quadros
+  const dt = fwLastT ? Math.min(Math.max((t - fwLastT) / 16.67, 0.2), 2) : 1;
+  fwLastT = t;
   ctx.globalCompositeOperation = 'destination-out';
   ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
   ctx.fillRect(0, 0, fwW, fwH);
@@ -1059,9 +1152,9 @@ function fwLoop() {
     const r = rockets[i];
     r.trail.push({ x: r.x, y: r.y });
     if (r.trail.length > 7) r.trail.shift();
-    r.x += r.vx;
-    r.y += r.vy;
-    r.vy += 0.11;
+    r.x += r.vx * dt;
+    r.y += r.vy * dt;
+    r.vy += 0.11 * dt;
 
     for (let j = 1; j < r.trail.length; j++) {
       const al = (j / r.trail.length) * 0.65;
@@ -1087,11 +1180,11 @@ function fwLoop() {
     const p = particles[i];
     p.px = p.x;
     p.py = p.y;
-    p.x += p.vx;
-    p.y += p.vy;
-    p.vx *= 0.982;
-    p.vy = p.vy * 0.982 + 0.055;
-    p.life -= p.decay;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vx *= Math.pow(0.982, dt);
+    p.vy = p.vy * Math.pow(0.982, dt) + 0.055 * dt;
+    p.life -= p.decay * dt;
 
     if (p.life <= 0) {
       particles.splice(i, 1);
@@ -1114,20 +1207,40 @@ function fwLoop() {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
-  requestAnimationFrame(fwLoop);
+  requestFwFrame();
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    fwPaused = true;
+  } else if (fwPaused) {
+    // Volta limpa: descarta o que ficou parado e retoma com calma
+    rockets = [];
+    particles = [];
+    fwPaused = false;
+    fwLastT = 0;
+    if (fwRunning) {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = 'rgba(0, 0, 0, 1)';
+      ctx.fillRect(0, 0, fwW, fwH);
+      ctx.globalCompositeOperation = 'source-over';
+      if (!fwLoopActive) requestFwFrame();
+      setTimeout(launchRocket, 600);
+    }
+  }
+});
 
 function fireworksForever() {
   if (fwRunning) return;
   fwRunning = true;
   launchRocket();
   setTimeout(launchRocket, 240);
-  setTimeout(launchRocket, 520);
+  setTimeout(launchRocket, 700);
+  // Fogos mais espacados: um foguete por vez, a cada ~1,25 s
   setInterval(() => {
     launchRocket();
-    if (Math.random() < 0.45) setTimeout(launchRocket, 180);
-  }, 680);
-  requestAnimationFrame(fwLoop);
+  }, 1250);
+  requestFwFrame();
 }
 
 // ---------- FINAL (cascata de luzes -> estrela -> nevasca -> fogos -> presente -> vale emergindo) ----------
